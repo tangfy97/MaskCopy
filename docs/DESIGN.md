@@ -57,3 +57,14 @@ Motion explains actions: a system-owned glass-button press (a short interruptibl
 ## Limits
 
 Shared OCR/masking/watermark features are not unique to MaskCopy. Its focus is country/document-specific geometry followed by precise review. Known recognition limits and remaining physical-device performance/accessibility checks are in KNOWN_ISSUES. Simulator tests and visual inspection do not establish frame pacing on an iPhone. Verification is recorded in AUDIT.md.
+
+## Interface review, 29 November 2026
+
+Rules that came out of a full review against the interface skills (accessibility, layout, writing, type, colour, polish, motion):
+
+- **Margins:** every screen insets its content by `Metrics.margin` (20 pt) from `Theme.swift`; don't write a number.
+- **Rows with symbols:** stacked label rows use `.labelStyle(.iconColumn)` so their titles share one edge whatever each symbol's width.
+- **Moving a mask:** hold, then drag (`HoldToDrag`, a UIKit long press, so a scroll that starts on a mask stays a scroll). A move shows Undo in the toolbar. Removing an added box is in the box editor.
+- **Editor handles:** 44 pt targets that move apart on short boxes so they never overlap.
+- **Springs:** `bounce: 0`.
+- **Accessibility sizes:** controls drop decoration (symbols, dividers) before they would clip; multi-column labels stack.

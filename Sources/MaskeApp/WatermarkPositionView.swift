@@ -32,7 +32,7 @@ struct WatermarkPositionView: View {
                         ForEach(pages.indices, id: \.self) { Text("Page \($0 + 1)").tag($0) }
                     }
                     .pickerStyle(.segmented)
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, Metrics.margin)
                 }
                 if let preview { canvas(preview) }
                 else if failed {

@@ -7,14 +7,17 @@ struct MaskEditorView: View {
     let image: CGImage
     let finding: Finding
     let save: (Finding) -> Void
+    /// Only for a box the user added: removes it.
+    var remove: (() -> Void)? = nil
     @State private var quad: Quad
     @State private var zoom: CGFloat = 1
     @State private var hidden: Bool
 
-    init(image: CGImage, finding: Finding, save: @escaping (Finding) -> Void) {
+    init(image: CGImage, finding: Finding, save: @escaping (Finding) -> Void, remove: (() -> Void)? = nil) {
         self.image = image
         self.finding = finding
         self.save = save
+        self.remove = remove
         _quad = State(initialValue: finding.shape.mapped(Self.clamped))
         _hidden = State(initialValue: finding.isOn)
     }
@@ -30,18 +33,20 @@ struct MaskEditorView: View {
                             VStack(alignment: .leading, spacing: 16) {
                                 Toggle("Hide", isOn: $hidden)
                                 resetButton
+                                removeButton
                             }
                         } else {
                             HStack {
                                 Toggle("Hide", isOn: $hidden).fixedSize()
                                 Spacer()
                                 resetButton
+                                removeButton.padding(.leading, 24)
                             }
                         }
                     }
                     .padding(20)
                     .editorSurface()
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, Metrics.margin)
                     .padding(.bottom, 12)
                 }
                 .background(Color.paper)
@@ -75,6 +80,17 @@ struct MaskEditorView: View {
             hidden = finding.isOn
         }
         .fixedSize(horizontal: true, vertical: false)
+    }
+
+    @ViewBuilder private var removeButton: some View {
+        if let remove {
+            Button("Remove box", systemImage: "trash", role: .destructive) {
+                remove()
+                dismiss()
+            }
+            .labelStyle(.iconOnly)
+            .accessibilityIdentifier("mask-remove")
+        }
     }
 
     private static func clamped(_ point: CGPoint) -> CGPoint {

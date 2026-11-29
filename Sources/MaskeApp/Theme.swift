@@ -44,7 +44,7 @@ struct ActionBar<Content: View>: View {
                 .tint(.fjord)
                 .foregroundStyle(Color.onAccent) // the dark-mode accent is pale; white text would vanish
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, Metrics.margin)
         .padding(.vertical, 12)
         .modifier(LegacyBarBackground())
     }
@@ -110,6 +110,27 @@ extension View {
     func contentGroup() -> some View {
         background(Color.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
+}
+
+/// One inset for every screen's content, toolbars aside.
+enum Metrics {
+    static let margin: CGFloat = 20
+}
+
+/// A label whose symbol sits in a fixed, centred column, so the titles of stacked rows share one edge
+/// whatever each symbol's width.
+struct IconColumnLabelStyle: LabelStyle {
+    @ScaledMetric(relativeTo: .body) private var column: CGFloat = 28
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 12) {
+            configuration.icon.frame(width: column, alignment: .center)
+            configuration.title
+        }
+    }
+}
+
+extension LabelStyle where Self == IconColumnLabelStyle {
+    static var iconColumn: IconColumnLabelStyle { IconColumnLabelStyle() }
 }
 
 enum FlowMotion {

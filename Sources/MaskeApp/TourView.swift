@@ -45,6 +45,15 @@ struct TourView: View {
 
     private var isLast: Bool { index == pages.count - 1 }
 
+    init(pages: [Tour.Page], finish: @escaping () -> Void) {
+        self.pages = pages
+        self.finish = finish
+        // The system dots are white on a pale capsule in light mode; give the current page the accent.
+        let dots = UIPageControl.appearance()
+        dots.currentPageIndicatorTintColor = UIColor(Color.fjord)
+        dots.pageIndicatorTintColor = UIColor(Color.muted).withAlphaComponent(0.45)
+    }
+
     var body: some View {
         TabView(selection: $index) {
             ForEach(Array(pages.enumerated()), id: \.element.id) { offset, page in
@@ -60,7 +69,7 @@ struct TourView: View {
                 if !isLast { Button("Skip", action: finish).tint(.fjord) }
             }
             .frame(minHeight: 44)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, Metrics.margin)
         }
         .floatingBar {
             ActionBar {
@@ -104,7 +113,7 @@ private struct TourPageView: View {
                     .multilineTextAlignment(.center)
                     Spacer(minLength: 72)
                 }
-                .padding(.horizontal, 24)
+                .padding(.horizontal, Metrics.margin)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: geometry.size.height)
             }
@@ -221,7 +230,7 @@ private struct SpecimenScene: View {
                     withAnimation(.easeOut(duration: 0.5)) { settled = true }
                     guard await hold(0.7) else { return }
                     for m in specimens[i].masks.indices {
-                        withAnimation(.spring(duration: 0.42, bounce: 0.12)) { shown = m + 1 }
+                        withAnimation(.spring(duration: 0.42, bounce: 0)) { shown = m + 1 }
                         guard await hold(0.38) else { return }
                     }
                     guard await hold(1.7) else { return }
@@ -277,7 +286,7 @@ private struct WatermarkScene: View {
                 guard await hold(1.1) else { return }
                 withAnimation(.easeInOut(duration: 0.7)) { step = 1 }
                 guard await hold(1.2) else { return }
-                withAnimation(.spring(duration: 0.5, bounce: 0.2)) { step = 2 }
+                withAnimation(.spring(duration: 0.5, bounce: 0)) { step = 2 }
                 guard await hold(3) else { return }
             }
         }

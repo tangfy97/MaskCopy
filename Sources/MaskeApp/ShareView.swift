@@ -35,7 +35,7 @@ struct ShareView: View {
                             .foregroundStyle(Color.muted)
                             .padding(.vertical, 20)
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, Metrics.margin)
                     .contentGroup()
                 }
                 .padding(20)
@@ -153,7 +153,7 @@ struct ReadyCopyView: View {
                 positionRequest = PositionRequest(document: session.documentID, pages: session.pages,
                     watermark: Watermark(recipient: session.recipient, purpose: session.purpose, date: session.copyDate))
             } label: {
-                Label(textSize.isAccessibilitySize ? "Watermark" : "Move watermark", systemImage: "arrow.up.and.down.and.arrow.left.and.arrow.right")
+                Label(textSize.isAccessibilitySize ? "Watermark" : "Move watermark", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
             }
             .font(.subheadline)
             .secondaryAction()

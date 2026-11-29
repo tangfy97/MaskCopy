@@ -30,6 +30,9 @@ final class Session: ObservableObject {
     @Published private(set) var completedPages = 0
     @Published private(set) var totalPages = 0
     @Published var importFailed = false
+    /// The mask moved last, as it was before the move, so the move can be undone.
+    struct MaskMove { let page: UUID; let before: Finding }
+    @Published var lastMove: MaskMove?
     @Published var recipient = ""
     @Published var purpose = ""
 
@@ -159,6 +162,13 @@ final class Session: ObservableObject {
         }
     }
 
+    func undoMove() {
+        defer { lastMove = nil }
+        guard let move = lastMove, let p = pages.firstIndex(where: { $0.id == move.page }),
+              let f = pages[p].findings.firstIndex(where: { $0.id == move.before.id }) else { return }
+        pages[p].findings[f] = move.before
+    }
+
     func count(_ kind: FindingKind) -> Int {
         pages.flatMap(\.findings).filter { $0.kind == kind }.count
     }
@@ -206,6 +216,7 @@ final class Session: ObservableObject {
         completedPages = 0
         totalPages = 0
         importFailed = false
+        lastMove = nil
         pages = []
         // A pack (Pro) carries its recipient and purpose into the next document.
         recipient = ProAccess.shared.defaultRecipient

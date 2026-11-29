@@ -20,7 +20,7 @@ struct ReviewView: View {
                             .font(.subheadline)
                             .foregroundStyle(Color.muted)
                     }
-                    .padding(20)
+                    .padding(Metrics.margin)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if session.refusesOtherDocument {
@@ -46,6 +46,12 @@ struct ReviewView: View {
             if session.analyzing {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { session.finish() } }
             } else if !session.refusesOtherDocument {
+                if session.lastMove != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Undo move", systemImage: "arrow.uturn.backward") { withAnimation(.smooth) { session.undoMove() } }
+                            .accessibilityIdentifier("mask-undo")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     if session.pages.count == 1 {
                         Button("Add box", systemImage: "plus.rectangle.on.rectangle") { addToPage = session.pages.first?.id }
@@ -80,7 +86,7 @@ struct ReviewView: View {
                     VStack(spacing: 0) {
                         ForEach(session.kindsPresent, id: \.self) { kind in
                             Toggle(isOn: Binding(get: { session.isOn(kind) }, set: { session.set(kind, on: $0) })) {
-                                Label(kind.title, systemImage: kind.symbol)
+                                Label(kind.title, systemImage: kind.symbol).labelStyle(.iconColumn)
                             }
                             .accessibilityIdentifier("mask-type-\(kind.rawValue)")
                             .padding(.vertical, 12)
@@ -91,7 +97,7 @@ struct ReviewView: View {
                     .contentGroup()
                 }
             }
-            .padding(20)
+            .padding(Metrics.margin)
         }
         .floatingBar {
             ActionBar {
@@ -164,12 +170,15 @@ struct ReviewView: View {
 
 /// One page with its boxes: solid where hidden, dashed where shown.
 struct PageCanvas: View {
+    @EnvironmentObject private var session: Session
     @Binding var page: Session.Page
     @Binding var addToPage: UUID?
     @Namespace private var editorTransition
     @State private var editing: Finding?
     @State private var creating = false
     @State private var moving: (id: UUID, quad: Quad)?
+    /// A hold that has just ended is not also a tap.
+    @State private var held = false
 
     var body: some View {
         Image(decorative: page.image, scale: 1)
@@ -191,34 +200,27 @@ struct PageCanvas: View {
                             }
                             .frame(width: size.width, height: size.height)
                             .contentShape(shape)
-                            .onTapGesture { editing = f }
-                            .highPriorityGesture(DragGesture(minimumDistance: 6)
-                                .onChanged { value in
-                                    if moving?.id != f.id {
-                                        moving = (f.id, f.shape)
-                                        UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.5)
-                                    }
-                                    guard let original = moving?.quad else { return }
-                                    let quad = original.translated(by: CGPoint(x: value.translation.width / size.width,
-                                                                             y: value.translation.height / size.height))
-                                    f.quad = quad
-                                    f.rect = quad.boundingRect
-                                    f.note = "adjusted"
+                            .onTapGesture { if !held { editing = f } }
+                            // Hold, then drag: a scroll that starts on a mask must never move it.
+                            .gesture(HoldToDrag { translation in
+                                if moving?.id != f.id {
+                                    held = true
+                                    moving = (f.id, f.shape)
+                                    session.lastMove = Session.MaskMove(page: page.id, before: f)
+                                    UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.5)
                                 }
-                                .onEnded { _ in moving = nil })
-                            .contextMenu {
-                                Button("Adjust box", systemImage: "arrow.up.left.and.arrow.down.right") {
-                                    editing = f
-                                }
-                                Button(f.isOn ? "Show" : "Hide", systemImage: f.isOn ? "eye" : "eye.slash") {
-                                    f.isOn.toggle()
-                                }
-                                if f.kind == .custom {
-                                    Button("Remove box", systemImage: "trash", role: .destructive) {
-                                        page.findings.removeAll { $0.id == f.id }
-                                    }
-                                }
-                            }
+                                guard let original = moving?.quad else { return }
+                                let quad = original.translated(by: CGPoint(x: translation.width / size.width,
+                                                                         y: translation.height / size.height))
+                                f.quad = quad
+                                f.rect = quad.boundingRect
+                                f.note = "adjusted"
+                            } ended: {
+                                if let id = moving?.id, let current = page.findings.first(where: { $0.id == id }),
+                                   current.shape == session.lastMove?.before.shape { session.lastMove = nil }
+                                moving = nil
+                                Task { try? await Task.sleep(for: .milliseconds(350)); held = false }
+                            })
                             .accessibilityLabel(Text(f.kind.title))
                             .accessibilityValue(Text(f.isOn ? "Hidden" : "Shown"))
                             .accessibilityAddTraits(.isButton)
@@ -228,6 +230,7 @@ struct PageCanvas: View {
                     }
                     .contentShape(Rectangle())
                     .simultaneousGesture(SpatialTapGesture().onEnded { value in
+                        guard !held else { return }
                         editing = nearestMask(to: value.location, size: size)
                     })
                 }
@@ -243,11 +246,13 @@ struct PageCanvas: View {
                 }
             }
             .sheet(item: $editing, onDismiss: { creating = false; addToPage = nil }) { finding in
-                MaskEditorView(image: page.image, finding: finding) { updated in
+                MaskEditorView(image: page.image, finding: finding, save: { updated in
                     if let index = page.findings.firstIndex(where: { $0.id == updated.id }) {
                         page.findings[index] = updated
                     } else if creating { page.findings.append(updated) }
-                }
+                }, remove: finding.kind == .custom && !creating ? {
+                    page.findings.removeAll { $0.id == finding.id }
+                } : nil)
                 .navigationTransition(.zoom(sourceID: page.id, in: editorTransition))
             }
     }
@@ -269,6 +274,37 @@ struct PageCanvas: View {
         return candidates.min {
             abs($0.1 - $1.1) > 0.5 ? $0.1 < $1.1 : $0.2 < $1.2
         }?.0
+    }
+}
+
+/// UIKit's long press, so a finger that moves before the hold completes is left to the scroll view.
+/// After the hold, reports how far the finger has moved.
+struct HoldToDrag: UIGestureRecognizerRepresentable {
+    var changed: (CGSize) -> Void
+    var ended: () -> Void
+
+    final class Coordinator { var start: CGPoint? }
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let hold = UILongPressGestureRecognizer()
+        hold.minimumPressDuration = 0.3
+        return hold
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+        let point = context.converter.localLocation
+        switch recognizer.state {
+        case .began:
+            context.coordinator.start = point
+            changed(.zero)
+        case .changed:
+            guard let start = context.coordinator.start else { return }
+            changed(CGSize(width: point.x - start.x, height: point.y - start.y))
+        default:
+            context.coordinator.start = nil
+            ended()
+        }
     }
 }
 

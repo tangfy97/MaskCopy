@@ -49,7 +49,7 @@ struct SupportedView: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("document-countries")
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, Metrics.margin)
             .padding(.vertical, 12)
         }
         .background(Color.paper.ignoresSafeArea())

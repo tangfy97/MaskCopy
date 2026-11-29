@@ -44,7 +44,7 @@ struct HomeView: View {
                         Spacer(minLength: 32)
                         ProHomeEntry()
                     }
-                    .padding(.horizontal, 24)
+                    .padding(.horizontal, Metrics.margin)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: geometry.size.height)
                 }

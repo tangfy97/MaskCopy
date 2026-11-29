@@ -158,8 +158,15 @@ struct DocumentViewport: UIViewRepresentable {
             maskLayer.strokeColor = UIColor(Color.fjord).resolvedColor(with: traitCollection).cgColor
             maskLayer.lineWidth = 1.5 / zoomScale
             maskLayer.lineDashPattern = hiddenMask ? nil : [4 / zoomScale, 3 / zoomScale] as [NSNumber]
+            // On a short box (a line of text) the 44-point handles would overlap; push them apart along each
+            // axis until they no longer do. The mask itself stays where it is.
+            let box = path.bounds
+            let pushX = max(0, 44 - box.width * zoomScale) / 2 / zoomScale
+            let pushY = max(0, 44 - box.height * zoomScale) / 2 / zoomScale
             for (index, handle) in handles.enumerated() {
-                handle.center = points[index]
+                let sx: CGFloat = points[index].x < box.midX ? -1 : 1
+                let sy: CGFloat = points[index].y < box.midY ? -1 : 1
+                handle.center = CGPoint(x: points[index].x + sx * pushX, y: points[index].y + sy * pushY)
                 handle.transform = CGAffineTransform(scaleX: 1 / zoomScale, y: 1 / zoomScale)
                 let p = quad.points[index]
                 handle.accessibilityValue = "\(Int(p.x * 100))% across, \(Int(p.y * 100))% down"
