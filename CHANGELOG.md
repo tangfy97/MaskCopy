@@ -4,7 +4,7 @@ All notable changes to MaskCopy are listed here. Versions follow [Semantic Versi
 
 ## [Unreleased]
 
-1.1.1 (build 23, TestFlight):
+1.1.1 (build 23, submitted for App Review on 30 Nov 2026):
 
 - Interface review (accessibility, layout, writing, type, colour, polish, motion), all findings fixed:
   - A scroll that starts on a mask no longer moves it: masks move after a short hold, and Undo puts a moved mask back. Remove box for added boxes is in the box editor (the long-press menu is gone).

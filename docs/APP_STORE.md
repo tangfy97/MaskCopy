@@ -262,3 +262,14 @@ Entered in App Store Connect: version 1.1.0 created (Prepare for Submission) wit
 App Review rejected 1.1.0 (20) under Guideline 2.1(b): on an iPad Air 11-inch (M3) the reviewer could not locate the MaskCopy Pro in-app purchase. The product was requested once at launch and a failed request left the buy button spinning. Build 22 retries, reloads when a Pro screen opens, offers Try Again, makes the Home entry a filled "Unlock Pro" button and shows a Free/Pro comparison with the purchase pinned below.
 
 In App Store Connect: build 22 selected for 1.1.0; review notes now start with "TO FIND THE IN-APP PURCHASE" and three steps; a reply with the same steps was sent in the submission's messages; 1.1.0 (22) and MaskCopy Pro were resubmitted (Waiting for Review). Not changed: the in-app purchase's review screenshot (build 20 sheet) and the App Store screenshots (5-pro.png shows the older sheet).
+
+## 1.1.1 (30 November 2026)
+
+1.1.0 (22) was approved and is Ready for Distribution. Version 1.1.1 was created in App Store Connect and submitted at 01:35 Amsterdam time on 30 Nov 2026 ("1 Item Submitted", Waiting for Review). Promotional text, keywords, screenshots, review notes, contact and automatic release (all users at once, rating kept) carried over from 1.1.0. Changed: build 23; the review attachment (the Dutch 2021 passport specimen) attached again; in the description "drag a box to move it" became "hold a box to move it". MaskCopy Pro was not part of this submission; it is already approved.
+
+**What's New**:
+
+• Masks move after a short hold, so scrolling never shifts one by accident, and Undo puts a moved mask back
+• Corner handles stay apart on small boxes
+• Tidier alignment and spacing throughout
+• MaskCopy Pro is easier to find, with Free and Pro side by side
